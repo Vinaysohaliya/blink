@@ -1,0 +1,154 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  CLEANER
+  ADMIN
+}
+
+enum BookingStatus {
+  PAYMENT_PENDING
+  PENDING
+  ACCEPTED
+  EN_ROUTE
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ServiceType {
+  MOPPING
+  CLEANING
+  BOTH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum DispatchAttemptStatus {
+  SENT
+  ACCEPTED
+  REJECTED
+  TIMEOUT
+}
+
+model User {
+  id           String        @id @default(uuid())
+  phone        String        @unique
+  name         String?
+  email        String?       @unique
+  role         Role          @default(CUSTOMER)
+  address      String?
+  lat          Float?
+  lng          Float?
+  city         String        @default("Surat")
+  fcmToken     String?
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  bookings      Booking[]      @relation("CustomerBookings")
+  cleanerProfile Cleaner?
+  refreshTokens  RefreshToken[]
+}
+
+model Cleaner {
+  id           String    @id @default(uuid())
+  userId       String    @unique
+  user         User      @relation(fields: [userId], references: [id])
+  isAvailable  Boolean   @default(false)
+  isVerified   Boolean   @default(false)
+  currentLat   Float?
+  currentLng   Float?
+  rating       Float     @default(5.0)
+  totalJobs    Int       @default(0)
+  documents    Json?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  bookings         Booking[]
+  dispatchAttempts DispatchAttempt[]
+}
+
+model Booking {
+  id              String               @id @default(uuid())
+  customerId      String
+  customer        User                 @relation("CustomerBookings", fields: [customerId], references: [id])
+  cleanerId       String?
+  cleaner         Cleaner?             @relation(fields: [cleanerId], references: [id])
+  serviceType     ServiceType
+  status          BookingStatus        @default(PAYMENT_PENDING)
+  address         String
+  lat             Float
+  lng             Float
+  scheduledAt     DateTime?
+  startedAt       DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  notes           String?
+  amount          Float
+  rating          Int?
+  review          String?
+  payment         Payment?
+  dispatchAttempts DispatchAttempt[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+}
+
+model DispatchAttempt {
+  id          String                @id @default(uuid())
+  bookingId   String
+  booking     Booking               @relation(fields: [bookingId], references: [id])
+  cleanerId   String
+  cleaner     Cleaner               @relation(fields: [cleanerId], references: [id])
+  status      DispatchAttemptStatus @default(SENT)
+  sentAt      DateTime              @default(now())
+  respondedAt DateTime?
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  bookingId         String        @unique
+  booking           Booking       @relation(fields: [bookingId], references: [id])
+  razorpayOrderId   String        @unique
+  razorpayPaymentId String?
+  amount            Float
+  status            PaymentStatus @default(PENDING)
+  method            String?
+  failureReason     String?
+  refundId          String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model OTP {
+  id        String   @id @default(uuid())
+  phone     String
+  code      String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+

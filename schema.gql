@@ -1,0 +1,132 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type AuthPayload {
+  accessToken: String!
+  refreshToken: String!
+  user: User!
+}
+
+type Booking {
+  address: String!
+  amount: Float!
+  cancelReason: String
+  cancelledAt: DateTime
+  cleaner: Cleaner
+  cleanerId: String
+  completedAt: DateTime
+  createdAt: DateTime!
+  customer: User!
+  customerId: String!
+  id: ID!
+  lat: Float!
+  lng: Float!
+  notes: String
+  rating: Int
+  review: String
+  scheduledAt: DateTime
+  serviceType: ServiceType!
+  startedAt: DateTime
+  status: BookingStatus!
+  updatedAt: DateTime!
+}
+
+type BookingConnection {
+  items: [Booking!]!
+  meta: PageInfo!
+}
+
+enum BookingStatus {
+  ACCEPTED
+  CANCELLED
+  COMPLETED
+  EN_ROUTE
+  IN_PROGRESS
+  PAYMENT_PENDING
+  PENDING
+}
+
+type Cleaner {
+  currentLat: Float
+  currentLng: Float
+  id: ID!
+  isAvailable: Boolean!
+  isVerified: Boolean!
+  rating: Float!
+  totalJobs: Int!
+  user: User!
+  userId: String!
+}
+
+input CreateBookingInput {
+  address: String!
+  lat: Float!
+  lng: Float!
+  notes: String
+  serviceType: ServiceType!
+}
+
+type DashboardStats {
+  bookingsCount: Int!
+  cleanersCount: Int!
+  usersCount: Int!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type Mutation {
+  createBooking(input: CreateBookingInput!): Booking!
+  logout(token: String): Boolean!
+  refreshToken(token: String!): AuthPayload!
+  sendOtp(phone: String!): SendOtpResult!
+  verifyOtp(code: String!, phone: String!): AuthPayload!
+}
+
+type PageInfo {
+  limit: Float!
+  page: Float!
+  total: Float!
+  totalPages: Float!
+}
+
+type Query {
+  booking(id: String!): Booking!
+  dashboardStats: DashboardStats!
+  me: User
+  myBookings(limit: Float! = 20, page: Float! = 1, status: String): BookingConnection!
+  myCleanerProfile: Cleaner
+}
+
+enum Role {
+  ADMIN
+  CLEANER
+  CUSTOMER
+}
+
+type SendOtpResult {
+  deliveryMethod: String!
+  message: String
+  success: Boolean!
+}
+
+enum ServiceType {
+  BOTH
+  CLEANING
+  MOPPING
+}
+
+type Subscription {
+  bookingUpdated(bookingId: String!): Booking!
+}
+
+type User {
+  email: String
+  id: ID!
+  name: String
+  phone: String!
+  role: Role!
+}
